@@ -224,17 +224,18 @@ uv run python -m lncrawl -ll server
 
 This fork keeps the frontend release flow explicit:
 
-- editable frontend source is maintained on the fork's **`web-src` branch**
-- on this machine, that source branch is checked out as the sibling worktree `../lightnovel-crawler-web-src`
+- editable frontend source is tracked as a release patch in [`patches/frontend/lncrawl-web-v4.2.1-cn.1.patch`](patches/frontend/lncrawl-web-v4.2.1-cn.1.patch)
+- on this machine, that patch was generated from the sibling source worktree `../lightnovel-crawler-web-src`
 - runtime frontend artifacts are served from `lncrawl/server/web`
 - the `lncrawl/server/web` submodule is configured to point at this fork's **`artifacts` branch** instead of depending on the upstream `lncrawl/lncrawl-web` repository
 
 Suggested maintenance flow:
 
-1. update the frontend source branch (`web-src`) or the local `lightnovel-crawler-web-src` worktree
+1. update the local `lightnovel-crawler-web-src` worktree
 2. build with `corepack yarn build`
 3. sync the generated `dist/` output into `lncrawl/server/web`
-4. publish the frontend artifacts update before publishing the main branch update that moves the submodule pointer
+4. export the frontend source diff to `patches/frontend/*.patch`
+5. publish the frontend artifacts update before publishing the main branch update that moves the submodule pointer
 
 If you only change backend Python code, you do **not** need to rebuild the frontend. The macOS launcher only restarts itself when the backend Python runtime fingerprint changes.
 
