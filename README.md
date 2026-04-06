@@ -25,6 +25,21 @@
 
 Sites publish fiction under their own _terms and copyright_. This tool is meant for **personal** use only, for example keeping a backup of material you already have access to, where the licence allows it. **Do not** use it to redistribute or sell someone else's work. You are responsible for how you use Lightnovel Crawler.
 
+## This fork adds
+
+This release line focuses on a smoother desktop experience for macOS users while keeping the upstream crawler, API, and file formats intact.
+
+- **English / 简体中文** switchable web UI
+- localized **Requests** filters and request status/type labels
+- backend config **i18n metadata** so section titles, field labels, descriptions, and placeholders can switch with the UI language
+- a safer macOS `.app` launcher that avoids accidentally reusing a **stale server runtime**
+
+Language switching lives at **`Settings > Frontend > Language`**.
+
+Known translation boundary:
+
+- dynamic real values stay as-is, including **URL**, **domain**, **source names**, **usernames**, **voice names**, **font family names**, and **actual config values**
+
 ## Installation
 
 <a href="https://github.com/lncrawl/lightnovel-crawler"><img src="res/lncrawl-icon.png" width="128px" align="right"/></a>
@@ -117,6 +132,8 @@ export PATH="$PATH:/Applications/calibre.app/Contents/MacOS"
 
 Just run the executable or type `lncrawl` in your terminal and you're ready to go! Browse, download, and enjoy your novels all in one place, no command line required.
 
+To change the UI language, open **`Settings > Frontend > Language`** and choose **English**, **简体中文**, or **Auto**.
+
 [![Crawlers](res/screenshots/crawlers.png)](res/screenshots/crawlers.png)
 [![Requests](res/screenshots/requests.png)](res/screenshots/requests.png)
 [![Novels](res/screenshots/novels.png)](res/screenshots/novels.png)
@@ -161,6 +178,20 @@ Download a few chapters from a novel's **main info page** URL:
 lncrawl -ll crawl "https://example.com/novel/1234" -f epub --first 10
 ```
 
+## macOS launcher
+
+The canonical launcher logic for this fork now lives in [`scripts/macos/launch_ui.py`](scripts/macos/launch_ui.py) so the macOS `.app` behaviour is version-controlled instead of being only a machine-local tweak.
+
+What the launcher does:
+
+- starts or reuses a local `lncrawl server` without opening Terminal
+- writes logs to `/tmp/lncrawl.log`
+- stores launcher state in `~/.lncrawl/launcher_state.json`
+- computes a backend **runtime fingerprint** from `lncrawl/**/*.py`
+- reuses a running server only when the stored **pid + port + runtime fingerprint** still match the current backend runtime
+
+If `8080` is already occupied by a stale or unknown LNCrawl server, the launcher will start the current runtime on a new free port and open that URL instead. That is normal for this fork. `8080` is preferred, not required.
+
 ## Development and Contributions
 
 Want to help with code, sources, or docs?
@@ -182,13 +213,30 @@ make install    # or: make  (same default target)
 make start
 ```
 
-Equivalent with uv only (after submodules are initialized):
+Equivalent with uv only (after frontend artifacts are present):
 
 ```bash
-git submodule update --init --recursive
 uv sync --extra dev
 uv run python -m lncrawl -ll server
 ```
+
+### Frontend source and artifacts in this fork
+
+This fork keeps the frontend release flow explicit:
+
+- editable frontend source is maintained on the fork's **`web-src` branch**
+- on this machine, that source branch is checked out as the sibling worktree `../lightnovel-crawler-web-src`
+- runtime frontend artifacts are served from `lncrawl/server/web`
+- the `lncrawl/server/web` submodule is configured to point at this fork's **`artifacts` branch** instead of depending on the upstream `lncrawl/lncrawl-web` repository
+
+Suggested maintenance flow:
+
+1. update the frontend source branch (`web-src`) or the local `lightnovel-crawler-web-src` worktree
+2. build with `corepack yarn build`
+3. sync the generated `dist/` output into `lncrawl/server/web`
+4. publish the frontend artifacts update before publishing the main branch update that moves the submodule pointer
+
+If you only change backend Python code, you do **not** need to rebuild the frontend. The macOS launcher only restarts itself when the backend Python runtime fingerprint changes.
 
 ### Makefile reference
 

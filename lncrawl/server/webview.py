@@ -1,6 +1,7 @@
 import logging
 import socket
 import threading
+import time
 
 import webview
 
@@ -11,13 +12,27 @@ from ..dao.enums import UserRole
 logger = logging.getLogger(__name__)
 
 
-def start() -> None:
-    host = "127.0.0.1"
-
-    # Find an available port
+def _pick_free_port(host: str) -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind((host, 0))
-        port = s.getsockname()[1]
+        return s.getsockname()[1]
+
+
+def _wait_for_port(host: str, port: int, timeout: float = 5.0, interval: float = 0.1) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.settimeout(interval)
+            if s.connect_ex((host, port)) == 0:
+                return
+        time.sleep(interval)
+    raise TimeoutError(f"Timed out waiting for {host}:{port}")
+
+
+def start() -> None:
+    host = "127.0.0.1"
+    port = _pick_free_port(host)
+    ctx.setup()
 
     t = threading.Thread(
         target=server,
@@ -29,6 +44,7 @@ def start() -> None:
         name="server",
     )
     t.start()
+    _wait_for_port(host, port)
 
     token = ctx.users.generate_token(
         user=ctx.users.get_admin(),

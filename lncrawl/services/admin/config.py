@@ -94,7 +94,23 @@ def _get_masked_value(value: Any) -> Any:
     return mask
 
 
-def _get_properties(section: _Section) -> Iterable[ConfigProperty]:
+def _section_display_name_i18n_key(section_key: str) -> str:
+    return f"settings.backendMeta.section.{section_key}.title"
+
+
+def _section_description_i18n_key(section_key: str) -> str:
+    return f"settings.backendMeta.section.{section_key}.description"
+
+
+def _property_display_name_i18n_key(section_key: str, property_key: str) -> str:
+    return f"settings.backendMeta.property.{section_key}.{property_key}.label"
+
+
+def _property_description_i18n_key(section_key: str, property_key: str) -> str:
+    return f"settings.backendMeta.property.{section_key}.{property_key}.description"
+
+
+def _get_properties(section_key: str, section: _Section) -> Iterable[ConfigProperty]:
     for name in dir(section):
         if name.startswith("_"):
             continue
@@ -110,7 +126,9 @@ def _get_properties(section: _Section) -> Iterable[ConfigProperty]:
                 value=value,
                 value_kind=value_kind,
                 display_name=display,
+                display_name_i18n_key=_property_display_name_i18n_key(section_key, name),
                 description=description,
+                description_i18n_key=_property_description_i18n_key(section_key, name),
                 sensitive=is_sensitive,
             )
 
@@ -123,12 +141,14 @@ def _get_sections() -> Iterable[ConfigSection]:
         if isinstance(attr, cached_property):
             value = getattr(ctx.config, name)
             if isinstance(value, _Section):
-                properties = list(_get_properties(value))
+                properties = list(_get_properties(name, value))
                 display, description = _parse_property_doc(attr.__doc__, name)
                 yield ConfigSection(
                     key=name,
                     display_name=display,
+                    display_name_i18n_key=_section_display_name_i18n_key(name),
                     description=description,
+                    description_i18n_key=_section_description_i18n_key(name),
                     properties=properties,
                 )
 
